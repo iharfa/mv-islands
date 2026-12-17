@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { getAtollOptions } from "@/lib/cached";
 import { SectionTitle } from "@/components/ui";
 import IslandListRows, { IslandRow } from "@/components/IslandListRows";
 
@@ -27,7 +28,7 @@ export default async function IslandsPage({
     : sp.sort === "conflicts" ? { unresolvedConflicts: "desc" as const }
     : { name: "asc" as const };
 
-  const [islands, total, atolls, populations] = await Promise.all([
+  const [islands, total, atolls] = await Promise.all([
     prisma.island.findMany({
       where,
       include: { atoll: { select: { code: true, name: true } } },
@@ -36,9 +37,13 @@ export default async function IslandsPage({
       skip: (page - 1) * PAGE_SIZE,
     }),
     prisma.island.count({ where }),
-    prisma.atoll.findMany({ orderBy: { code: "asc" } }),
-    prisma.islandPopulation.findMany({ where: { sourceSlug: "census-2022" }, select: { islandId: true, total: true } }),
+    getAtollOptions(),
   ]);
+  // Only the census rows for the islands on this page (was: every island, every request).
+  const populations = await prisma.islandPopulation.findMany({
+    where: { sourceSlug: "census-2022", islandId: { in: islands.map((i) => i.id) } },
+    select: { islandId: true, total: true },
+  });
   const popByIsland = new Map(populations.map((p) => [p.islandId, p.total]));
 
   const rows: IslandRow[] = islands.map((i) => ({

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { prisma } from "@/lib/db";
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -13,5 +14,5 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     },
   });
   if (!atoll) return NextResponse.json({ error: "Atoll not found" }, { status: 404 });
-  return NextResponse.json({ atoll });
+  return cachedJson({ atoll });
 }

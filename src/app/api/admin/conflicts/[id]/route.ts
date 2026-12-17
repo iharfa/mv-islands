@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { REGISTRY_TAG } from "@/lib/cached";
 import { prisma } from "@/lib/db";
 import { isAdmin } from "@/lib/admin";
 
@@ -31,5 +33,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       detail: JSON.stringify({ status: body.status, reviewerNote: body.reviewerNote }),
     },
   });
+  // Public pages are cached (ISR); refresh them so the edit shows on next visit.
+  revalidatePath("/", "layout");
+  revalidateTag(REGISTRY_TAG, "max");
   return NextResponse.json({ conflict });
 }

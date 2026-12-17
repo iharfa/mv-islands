@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toCsv } from "@/lib/exports";
+import { PUBLIC_CACHE } from "@/lib/http";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const headers = (name: string, type: string) => ({
     "Content-Type": type,
     "Content-Disposition": `attachment; filename="${island.slug}-${name}"`,
+    "Cache-Control": PUBLIC_CACHE,
   });
 
   if (format === "csv") {

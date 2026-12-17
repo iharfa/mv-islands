@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
@@ -25,5 +26,5 @@ export async function GET(req: NextRequest) {
     skip,
   });
   const total = await prisma.island.count();
-  return NextResponse.json({ total, count: islands.length, islands });
+  return cachedJson({ total, count: islands.length, islands });
 }

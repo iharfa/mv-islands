@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { prisma } from "@/lib/db";
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -21,5 +22,5 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     include: { source: { select: { slug: true, name: true, url: true } } },
     orderBy: [{ fieldName: "asc" }],
   });
-  return NextResponse.json({ island, fieldValues });
+  return cachedJson({ island, fieldValues });
 }

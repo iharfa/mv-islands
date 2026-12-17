@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { SectionTitle, CompletenessBar } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
+export const revalidate = 3600;
 export const metadata = { title: "Atolls" };
 
 export default async function AtollsPage() {

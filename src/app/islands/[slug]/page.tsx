@@ -4,8 +4,16 @@ import { prisma } from "@/lib/db";
 import { Badge, ConflictBadge, StatusBadge, CompletenessBar, EmptyState, severityBadgeKind } from "@/components/ui";
 import IslandMap from "@/components/IslandMap";
 import FieldValueTable, { FieldValueView, prettyFieldName } from "@/components/FieldValueTable";
+import { IslandTabs, IslandTabNav, TabLink, TabPanel } from "@/components/IslandTabs";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): each island page is rendered on first visit, then served from the
+// CDN. Admin edits call revalidatePath; otherwise pages refresh hourly.
+export const revalidate = 3600;
+
+// Empty list = render islands on demand (not at build), then cache.
+export function generateStaticParams() {
+  return [];
+}
 
 const TABS = [
   ["overview", "Overview"], ["geography", "Geography"], ["census", "Census & Population"],
@@ -35,15 +43,8 @@ function groupFields(fvs: FieldValueView[], names?: string[], prefix?: string): 
   return out;
 }
 
-export default async function IslandPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ tab?: string }>;
-}) {
+export default async function IslandPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { tab = "overview" } = await searchParams;
   const island = await prisma.island.findUnique({
     where: { slug },
     include: {
@@ -91,7 +92,7 @@ export default async function IslandPage({
 
   const keyFact = (field: string) => fieldValues.find((f) => f.fieldName === field && f.isCanonical) ?? fieldValues.find((f) => f.fieldName === field);
 
-  const tabHref = (t: string) => `/islands/${island.slug}?tab=${t}`;
+  const tabs = TABS.map(([key, label]) => ({ key, label, badge: key === "conflicts" ? island.unresolvedConflicts : undefined }));
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 md:px-10 py-6 w-full">
@@ -169,33 +170,22 @@ export default async function IslandPage({
                 </li>
               ))}
             </ul>
-            <Link href={tabHref("sources")} className="text-xs underline text-ocean mt-2 inline-block">Full source details →</Link>
+            <TabLink tab="sources" className="text-xs underline text-ocean mt-2 inline-block">Full source details →</TabLink>
           </div>
         </div>
       </div>
 
+      <IslandTabs>
       {/* Tabs */}
-      <nav className="tab-pills border-b border-border-subtle mb-6" aria-label="Island profile sections">
-        {TABS.map(([key, label]) => (
-          <Link key={key} href={tabHref(key)} scroll={false}
-            className={`shrink-0 px-4 py-2.5 min-h-[44px] inline-flex items-center rounded-full text-sm font-medium transition-colors ${
-              tab === key ? "bg-ocean text-white" : "bg-white border border-border-subtle text-ink-soft hover:border-reef"
-            }`}>
-            {label}
-            {key === "conflicts" && island.unresolvedConflicts > 0 && (
-              <span className="ml-1.5 badge badge-conflict">{island.unresolvedConflicts}</span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      <IslandTabNav tabs={tabs} />
 
       {/* Tab content */}
-      {tab === "overview" && (
+      <TabPanel id="overview">{(
         <FieldValueTable conflictFields={conflictFields} atollNameByCode={atollNameByCode}
           fields={groupFields(fieldValues, ["name", "dhivehi_name", "atoll", "status", "island_type", "use_category", "sector", "managing_agency", "nearest_inhabited_island", "inhabited_island_distance_km", "nearest_airport", "airport_distance_km", "nearest_resort", "resort_distance_km"])} />
-      )}
+      )}</TabPanel>
 
-      {tab === "geography" && (
+      <TabPanel id="geography">{(
         <div className="space-y-6">
           <FieldValueTable conflictFields={conflictFields}
             fields={groupFields(fieldValues, ["lat", "lng", "area_ha", "length_km", "width_km", "fcode", "island_code"])} />
@@ -215,9 +205,9 @@ export default async function IslandPage({
             </table>
           </section>
         </div>
-      )}
+      )}</TabPanel>
 
-      {tab === "census" && (
+      <TabPanel id="census">{(
         <div className="space-y-6">
           {island.population.length ? (
             <>
@@ -255,9 +245,9 @@ export default async function IslandPage({
           <FieldValueTable conflictFields={conflictFields}
             fields={groupFields(fieldValues, ["population_total", "population_male", "population_female", "population_maldivian", "population_foreign", "population_2014", "households"])} />
         </div>
-      )}
+      )}</TabPanel>
 
-      {tab === "environment" && (() => {
+      <TabPanel id="environment">{(() => {
         const env = groupFields(fieldValues, undefined, "env ::");
         const envNotes = [...groupFields(fieldValues, undefined, "notes ::")].filter(([k]) =>
           /vegetation|wet|costal|coastal|aquatic|protected/i.test(k));
@@ -268,9 +258,9 @@ export default async function IslandPage({
           <EmptyState title="No environmental records ingested for this island yet"
             detail="Environmental fields come from the Atolls of Maldives archive and (in future) EPA datasets. See the source registry for planned coverage." />
         );
-      })()}
+      })()}</TabPanel>
 
-      {tab === "infrastructure" && (() => {
+      <TabPanel id="infrastructure">{(() => {
         const infra = groupFields(fieldValues, undefined, "infra ::");
         return infra.size ? (
           <FieldValueTable fields={infra} conflictFields={conflictFields} />
@@ -278,14 +268,14 @@ export default async function IslandPage({
           <EmptyState title="No infrastructure records for this island"
             detail="Infrastructure notes come from the Atolls of Maldives archive; harbour/utility datasets from ministries are planned sources." />
         );
-      })()}
+      })()}</TabPanel>
 
-      {tab === "tourism" && (
+      <TabPanel id="tourism">{(
         <FieldValueTable conflictFields={conflictFields}
           fields={groupFields(fieldValues, ["resort_name", "resort_operating_state", "resort_rooms", "resort_beds", "resort_operator", "resort_owner", "use_category", "sector", "status_detail", "leased_info", "nearest_resort", "resort_distance_km", "nearest_airport", "airport_distance_km"])} />
-      )}
+      )}</TabPanel>
 
-      {tab === "history" && (() => {
+      <TabPanel id="history">{(() => {
         const hist = groupFields(fieldValues, undefined, "history ::");
         const notes = [...groupFields(fieldValues, undefined, "notes ::")].filter(([k]) => /historical|other/i.test(k));
         for (const [k, v] of notes) hist.set(k, v);
@@ -302,9 +292,9 @@ export default async function IslandPage({
               <EmptyState title="No historical notes recorded" detail="The Atolls of Maldives archive has no historical entry for this island." />}
           </div>
         );
-      })()}
+      })()}</TabPanel>
 
-      {tab === "conflicts" && (
+      <TabPanel id="conflicts">{(
         <div className="space-y-4">
           {island.conflicts.length ? island.conflicts.map((c) => {
             const values: { source: string; rawValue?: string; normalizedValue?: string; url?: string; dateScraped?: string; confidence?: number; note?: string }[] = JSON.parse(c.sourceValues);
@@ -338,9 +328,9 @@ export default async function IslandPage({
             );
           }) : <EmptyState title="No conflicts detected between sources for this island" detail="All overlapping source values currently agree within tolerance." />}
         </div>
-      )}
+      )}</TabPanel>
 
-      {tab === "sources" && (
+      <TabPanel id="sources">{(
         <div className="grid gap-4 md:grid-cols-2">
           {[...sourcesUsed.entries()].map(([slugS, s]) => (
             <div key={slugS} className="card p-5">
@@ -356,9 +346,9 @@ export default async function IslandPage({
             </div>
           )}
         </div>
-      )}
+      )}</TabPanel>
 
-      {tab === "downloads" && (
+      <TabPanel id="downloads">{(
         <div className="grid gap-3 sm:grid-cols-2 max-w-2xl">
           <a className="btn btn-ocean w-full" href={`/api/islands/${island.slug}/export?format=csv`}>Island CSV</a>
           <a className="btn btn-ocean w-full" href={`/api/islands/${island.slug}/export?format=geojson`}>Island GeoJSON</a>
@@ -366,7 +356,8 @@ export default async function IslandPage({
           <a className="btn btn-ocean w-full" href={`/api/islands/${island.slug}/export?format=conflicts`}>Conflict report (JSON)</a>
           <button className="btn btn-secondary w-full opacity-50 cursor-not-allowed" disabled title="Planned">PDF summary (coming soon)</button>
         </div>
-      )}
+      )}</TabPanel>
+      </IslandTabs>
     </div>
   );
 }

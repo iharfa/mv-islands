@@ -4,7 +4,8 @@ import Link from "next/link";
 import { SectionTitle, StatCard, SourceLine, Badge, EmptyState } from "@/components/ui";
 import EnvironmentMap from "@/components/EnvironmentMap";
 
-export const dynamic = "force-dynamic";
+// Static: reads only the archived StatsMap files in the repo, so it is rendered once at build.
+export const dynamic = "force-static";
 export const metadata = { title: "Environmental Dashboard" };
 
 const STATSMAP_URL = "https://statisticsmaldives.gov.mv/gismaps/statsmap/";

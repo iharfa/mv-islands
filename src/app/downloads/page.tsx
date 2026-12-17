@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { SectionTitle, StatCard, Badge } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
+export const revalidate = 3600;
 export const metadata = { title: "Data Downloads Catalog" };
 
 const SNAPSHOT_DATE = "2026-06-11";
@@ -18,7 +19,7 @@ interface Item {
 const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
   {
     title: "Canonical datasets",
-    note: "Generated live from the registry database on every request.",
+    note: "Generated from the registry database at each deploy and served from the CDN.",
     items: [
       { name: "islands_canonical.csv", href: "/api/downloads/islands.csv", format: "CSV", labels: ["canonical dataset"], description: "One row per island: names, atoll, status, coordinates, area, completeness, conflict count." },
       { name: "islands_canonical.geojson", href: "/api/downloads/islands.geojson", format: "GeoJSON", labels: ["canonical dataset", "geospatial"], description: "Island polygons (OneMap geometry) with registry attributes." },
@@ -137,7 +138,7 @@ export default async function DownloadsPage() {
                       <Badge key={l} kind={l === "canonical dataset" ? "verified" : l === "conflict dataset" ? "error" : l === "raw source data" ? "info" : "neutral"}>{l}</Badge>
                     ))}
                     <span className="badge badge-neutral">{item.format}</span>
-                    <span className="badge badge-neutral">generated live</span>
+                    <span className="badge badge-neutral">generated at deploy</span>
                   </div>
                 </div>
                 {item.href ? (

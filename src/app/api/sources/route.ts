@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { sourceRegistryRows } from "@/lib/exports";
 
 export async function GET() {
-  return NextResponse.json({ sources: await sourceRegistryRows() });
+  return cachedJson({ sources: await sourceRegistryRows() });
 }

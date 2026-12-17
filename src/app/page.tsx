@@ -3,7 +3,8 @@ import { registryStats } from "@/lib/exports";
 import IslandSearch from "@/components/IslandSearch";
 import { ConflictBadge, StatCard, StatusBadge, CompletenessBar, SectionTitle } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
+export const revalidate = 3600;
 
 export default async function HomePage() {
   const stats = await registryStats();

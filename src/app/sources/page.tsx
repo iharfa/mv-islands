@@ -1,7 +1,8 @@
 import { sourceRegistryRows } from "@/lib/exports";
 import { SectionTitle, Badge } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
+export const revalidate = 3600;
 export const metadata = { title: "Source Registry" };
 
 const CATEGORY_LABELS: Record<string, string> = {

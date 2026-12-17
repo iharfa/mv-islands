@@ -121,7 +121,7 @@ export default function ApiDocsPage() {
           <span className="badge badge-info">GET</span>
           <code className="text-ocean text-sm">/api/downloads/{"{file}"}</code>
         </h2>
-        <p className="text-sm text-ink-soft mt-1.5">Bulk dataset downloads, generated live from the database.</p>
+        <p className="text-sm text-ink-soft mt-1.5">Bulk dataset downloads, generated from the database at each deploy and served as static files.</p>
         <ul className="mt-3 grid sm:grid-cols-2 gap-2">
           {DOWNLOADS.map((f) => (
             <li key={f}>

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
@@ -24,5 +25,5 @@ export async function GET(req: NextRequest) {
     }),
     prisma.dataConflict.count({ where }),
   ]);
-  return NextResponse.json({ total, count: conflicts.length, conflicts });
+  return cachedJson({ total, count: conflicts.length, conflicts });
 }

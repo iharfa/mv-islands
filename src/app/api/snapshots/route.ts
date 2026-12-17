@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { cachedJson } from "@/lib/http";
 import { prisma } from "@/lib/db";
 
 export async function GET() {
@@ -6,5 +6,5 @@ export async function GET() {
     include: { files: true },
     orderBy: { snapshotDate: "desc" },
   });
-  return NextResponse.json({ snapshots });
+  return cachedJson({ snapshots });
 }

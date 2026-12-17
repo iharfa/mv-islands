@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { getAtollOptions, getConflictDashboard } from "@/lib/cached";
 import { SectionTitle, StatCard, Badge, severityBadgeKind } from "@/components/ui";
 import { prettyFieldName } from "@/components/FieldValueTable";
 import ConflictCharts from "@/components/ConflictCharts";
@@ -31,39 +32,20 @@ export default async function ConflictsPage({
     ...(sp.atoll ? { island: { atoll: { code: sp.atoll } } } : {}),
   };
 
-  const monthAgo = new Date(Date.now() - 30 * 86400e3);
-  const [total, unresolved, severe, recentResolved, conflicts, filteredTotal, fieldGroups, sevGroups, atolls, fieldsAll] =
-    await Promise.all([
-      prisma.dataConflict.count(),
-      prisma.dataConflict.count({ where: { status: "unresolved" } }),
-      prisma.dataConflict.count({ where: { severity: { in: ["high", "critical"] } } }),
-      prisma.dataConflict.count({ where: { status: "resolved", reviewedAt: { gte: monthAgo } } }),
-      prisma.dataConflict.findMany({
-        where,
-        include: { island: { select: { slug: true, name: true, atoll: { select: { code: true, name: true } } } } },
-        orderBy: [{ status: "asc" }, { detectedAt: "desc" }],
-        take: PAGE_SIZE,
-        skip: (page - 1) * PAGE_SIZE,
-      }),
-      prisma.dataConflict.count({ where }),
-      prisma.dataConflict.groupBy({ by: ["fieldName"], _count: { _all: true }, orderBy: { _count: { fieldName: "desc" } }, take: 10 }),
-      prisma.dataConflict.groupBy({ by: ["severity"], _count: { _all: true } }),
-      prisma.atoll.findMany({ orderBy: { code: "asc" } }),
-      prisma.dataConflict.findMany({ distinct: ["fieldName"], select: { fieldName: true }, orderBy: { fieldName: "asc" } }),
-    ]);
-
-  // Conflicts by atoll (top 10)
-  const byAtollRaw = await prisma.island.findMany({
-    where: { unresolvedConflicts: { gt: 0 } },
-    select: { unresolvedConflicts: true, atoll: { select: { code: true } } },
-  });
-  const atollCounts = new Map<string, number>();
-  for (const i of byAtollRaw) {
-    const code = i.atoll?.code ?? "—";
-    atollCounts.set(code, (atollCounts.get(code) ?? 0) + i.unresolvedConflicts);
-  }
-  const byAtoll = [...atollCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
-    .map(([name, count]) => ({ name, count }));
+  // Dashboard numbers and dropdowns are cached; only the filtered list is queried per request.
+  const [dash, atolls, conflicts, filteredTotal] = await Promise.all([
+    getConflictDashboard(),
+    getAtollOptions(),
+    prisma.dataConflict.findMany({
+      where,
+      include: { island: { select: { slug: true, name: true, atoll: { select: { code: true, name: true } } } } },
+      orderBy: [{ status: "asc" }, { detectedAt: "desc" }],
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
+    }),
+    prisma.dataConflict.count({ where }),
+  ]);
+  const { total, unresolved, severe, recentResolved, fieldsAll, byAtoll } = dash;
 
   const pages = Math.ceil(filteredTotal / PAGE_SIZE);
   const qs = (overrides: Record<string, string | undefined>) => {
@@ -90,8 +72,8 @@ export default async function ConflictsPage({
       </div>
 
       <ConflictCharts
-        byField={fieldGroups.map((g) => ({ name: prettyFieldName(g.fieldName), count: g._count._all }))}
-        bySeverity={sevGroups.map((g) => ({ name: g.severity, count: g._count._all }))}
+        byField={dash.byField.map((g) => ({ name: prettyFieldName(g.fieldName), count: g.count }))}
+        bySeverity={dash.bySeverity}
         byAtoll={byAtoll}
       />
 
