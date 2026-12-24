@@ -24,7 +24,7 @@ export default function SiteFooter() {
           <h3 className="label-md text-reef mb-3">Registry</h3>
           <ul className="space-y-2 text-sm text-white/80">
             <li><Link className="hover:text-white" href="/map">Map Explorer</Link></li>
-            <li><Link className="hover:text-white" href="/islands">Islands</Link></li>
+            <li><Link className="hover:text-white" href="/islands" prefetch={false}>Islands</Link></li>
             <li><Link className="hover:text-white" href="/atolls">Atolls</Link></li>
             <li><Link className="hover:text-white" href="/environment">Environmental Dashboard</Link></li>
           </ul>
@@ -34,7 +34,7 @@ export default function SiteFooter() {
           <h3 className="label-md text-reef mb-3">Open Data</h3>
           <ul className="space-y-2 text-sm text-white/80">
             <li><Link className="hover:text-white" href="/downloads">Data Downloads</Link></li>
-            <li><Link className="hover:text-white" href="/conflicts">Data Conflicts</Link></li>
+            <li><Link className="hover:text-white" href="/conflicts" prefetch={false}>Data Conflicts</Link></li>
             <li><Link className="hover:text-white" href="/sources">Source Registry</Link></li>
             <li><Link className="hover:text-white" href="/api-docs">API Documentation</Link></li>
           </ul>

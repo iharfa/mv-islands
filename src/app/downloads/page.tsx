@@ -2,8 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { SectionTitle, StatCard, Badge } from "@/components/ui";
 
-// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
-export const revalidate = 3600;
+// Cached (ISR): served from the CDN, refreshed weekly, on every deploy, and when an admin edit revalidates it.
+export const revalidate = 604800;
 export const metadata = { title: "Data Downloads Catalog" };
 
 const SNAPSHOT_DATE = "2026-06-11";

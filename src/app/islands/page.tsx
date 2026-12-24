@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { getAtollOptions } from "@/lib/cached";
+import { getAtollOptions, getIslandList, pageNumber, PAGE_SIZE } from "@/lib/cached";
 import { SectionTitle } from "@/components/ui";
-import IslandListRows, { IslandRow } from "@/components/IslandListRows";
+import IslandListRows from "@/components/IslandListRows";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Island Directory" };
 
-const PAGE_SIZE = 50;
 const STATUSES = ["inhabited", "uninhabited", "resort", "industrial", "airport", "agricultural"];
+const SORTS = ["area", "completeness", "conflicts"];
 
 export default async function IslandsPage({
   searchParams,
@@ -16,48 +15,13 @@ export default async function IslandsPage({
   searchParams: Promise<{ q?: string; atoll?: string; status?: string; page?: string; sort?: string }>;
 }) {
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page ?? 1));
-  const where = {
-    ...(sp.q ? { OR: [{ name: { contains: sp.q } }, { dhivehiName: { contains: sp.q } }] } : {}),
-    ...(sp.atoll ? { atoll: { code: sp.atoll } } : {}),
-    ...(sp.status ? { status: sp.status } : {}),
-  };
-  const orderBy =
-    sp.sort === "area" ? { areaSqKm: "desc" as const }
-    : sp.sort === "completeness" ? { overallScore: "desc" as const }
-    : sp.sort === "conflicts" ? { unresolvedConflicts: "desc" as const }
-    : { name: "asc" as const };
-
-  const [islands, total, atolls] = await Promise.all([
-    prisma.island.findMany({
-      where,
-      include: { atoll: { select: { code: true, name: true } } },
-      orderBy,
-      take: PAGE_SIZE,
-      skip: (page - 1) * PAGE_SIZE,
-    }),
-    prisma.island.count({ where }),
-    getAtollOptions(),
-  ]);
-  // Only the census rows for the islands on this page (was: every island, every request).
-  const populations = await prisma.islandPopulation.findMany({
-    where: { sourceSlug: "census-2022", islandId: { in: islands.map((i) => i.id) } },
-    select: { islandId: true, total: true },
-  });
-  const popByIsland = new Map(populations.map((p) => [p.islandId, p.total]));
-
-  const rows: IslandRow[] = islands.map((i) => ({
-    id: i.id,
-    slug: i.slug,
-    name: i.name,
-    dhivehiName: i.dhivehiName,
-    atollName: i.atoll ? `${i.atoll.name} (${i.atoll.code})` : null,
-    status: i.status,
-    areaSqKm: i.areaSqKm,
-    population: popByIsland.get(i.id) ?? null,
-    overallScore: i.overallScore,
-    unresolvedConflicts: i.unresolvedConflicts,
-  }));
+  const page = pageNumber(sp.page);
+  const atolls = await getAtollOptions();
+  const known = !sp.q
+    && (!sp.atoll || atolls.some((a) => a.code === sp.atoll))
+    && (!sp.status || STATUSES.includes(sp.status))
+    && (!sp.sort || SORTS.includes(sp.sort));
+  const { rows, total } = await getIslandList({ q: sp.q, atoll: sp.atoll, status: sp.status, sort: sp.sort, page }, known);
 
   const pages = Math.ceil(total / PAGE_SIZE);
   const qs = (overrides: Record<string, string | undefined>) => {
@@ -97,9 +61,9 @@ export default async function IslandsPage({
 
       {pages > 1 && (
         <nav className="mt-6 flex items-center justify-center gap-2" aria-label="Pagination">
-          {page > 1 && <Link className="btn btn-secondary" href={qs({ page: String(page - 1) })}>← Prev</Link>}
+          {page > 1 && <Link prefetch={false} className="btn btn-secondary" href={qs({ page: String(page - 1) })}>← Prev</Link>}
           <span className="text-sm text-ink-soft px-2 tabular-nums">Page {page} / {pages}</span>
-          {page < pages && <Link className="btn btn-secondary" href={qs({ page: String(page + 1) })}>Next →</Link>}
+          {page < pages && <Link prefetch={false} className="btn btn-secondary" href={qs({ page: String(page + 1) })}>Next →</Link>}
         </nav>
       )}
     </div>

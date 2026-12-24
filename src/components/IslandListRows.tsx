@@ -14,7 +14,10 @@ export interface IslandRow {
   unresolvedConflicts: number;
 }
 
-/** Responsive island list: table on desktop, cards on mobile. */
+/**
+ * Responsive island list: table on desktop, cards on mobile. No prefetch: a page of 50 links
+ * would otherwise fetch (and often render) 50 island pages nobody asked for.
+ */
 export default function IslandListRows({ islands }: { islands: IslandRow[] }) {
   if (!islands.length)
     return <div className="card p-8 text-center text-sm text-ink-soft">No islands match the current filters.</div>;
@@ -32,12 +35,12 @@ export default function IslandListRows({ islands }: { islands: IslandRow[] }) {
             {islands.map((i) => (
               <tr key={i.id}>
                 <td>
-                  <Link className="font-semibold text-ocean hover:underline" href={`/islands/${i.slug}`}>{i.name}</Link>
+                  <Link prefetch={false} className="font-semibold text-ocean hover:underline" href={`/islands/${i.slug}`}>{i.name}</Link>
                   {i.dhivehiName && <span className="ml-2 text-ink-soft text-xs">{i.dhivehiName}</span>}
                 </td>
                 <td>{i.atollName ?? "—"}</td>
                 <td><StatusBadge status={i.status} /></td>
-                <td className="tabular-nums">{i.population?.toLocaleString() ?? "—"}</td>
+                <td className="tabular-nums">{i.population?.toLocaleString("en-US") ?? "—"}</td>
                 <td className="tabular-nums">{i.areaSqKm?.toFixed(2) ?? "—"}</td>
                 <td className="min-w-[140px]"><CompletenessBar score={i.overallScore} /></td>
                 <td>{i.unresolvedConflicts ? <ConflictBadge count={i.unresolvedConflicts} /> : <span className="text-xs text-ink-soft">none</span>}</td>
@@ -49,7 +52,7 @@ export default function IslandListRows({ islands }: { islands: IslandRow[] }) {
       <ul className="md:hidden space-y-3">
         {islands.map((i) => (
           <li key={i.id}>
-            <Link href={`/islands/${i.slug}`} className="card p-4 block">
+            <Link prefetch={false} href={`/islands/${i.slug}`} className="card p-4 block">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-ocean truncate">{i.name}</span>
                 <span className="flex gap-1 shrink-0">
@@ -59,7 +62,7 @@ export default function IslandListRows({ islands }: { islands: IslandRow[] }) {
               </div>
               <p className="text-xs text-ink-soft mt-1">
                 {i.atollName ?? "—"}
-                {i.population != null && <> · pop. {i.population.toLocaleString()}</>}
+                {i.population != null && <> · pop. {i.population.toLocaleString("en-US")}</>}
                 {i.areaSqKm != null && <> · {i.areaSqKm.toFixed(2)} km²</>}
               </p>
               <div className="mt-2"><CompletenessBar score={i.overallScore} /></div>

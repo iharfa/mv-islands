@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { getAtollOptions, getConflictDashboard } from "@/lib/cached";
+import { getAtollOptions, getConflictDashboard, getConflictList, pageNumber, PAGE_SIZE } from "@/lib/cached";
 import { SectionTitle, StatCard, Badge, severityBadgeKind } from "@/components/ui";
 import { prettyFieldName } from "@/components/FieldValueTable";
 import ConflictCharts from "@/components/ConflictCharts";
@@ -8,8 +7,8 @@ import ConflictCharts from "@/components/ConflictCharts";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Data Conflicts Dashboard" };
 
-const PAGE_SIZE = 50;
 const STATUSES = ["unresolved", "under_review", "resolved", "source_outdated", "needs_external_confirmation"];
+const SEVERITIES = ["low", "medium", "high", "critical"];
 const STATUS_HELP: Record<string, string> = {
   unresolved: "Disagreement detected, not yet reviewed",
   under_review: "A reviewer is actively investigating",
@@ -24,27 +23,14 @@ export default async function ConflictsPage({
   searchParams: Promise<{ status?: string; severity?: string; field?: string; atoll?: string; page?: string }>;
 }) {
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page ?? 1));
-  const where = {
-    ...(sp.status ? { status: sp.status } : {}),
-    ...(sp.severity ? { severity: sp.severity } : {}),
-    ...(sp.field ? { fieldName: sp.field } : {}),
-    ...(sp.atoll ? { island: { atoll: { code: sp.atoll } } } : {}),
-  };
-
-  // Dashboard numbers and dropdowns are cached; only the filtered list is queried per request.
-  const [dash, atolls, conflicts, filteredTotal] = await Promise.all([
-    getConflictDashboard(),
-    getAtollOptions(),
-    prisma.dataConflict.findMany({
-      where,
-      include: { island: { select: { slug: true, name: true, atoll: { select: { code: true, name: true } } } } },
-      orderBy: [{ status: "asc" }, { detectedAt: "desc" }],
-      take: PAGE_SIZE,
-      skip: (page - 1) * PAGE_SIZE,
-    }),
-    prisma.dataConflict.count({ where }),
-  ]);
+  const page = pageNumber(sp.page);
+  const [dash, atolls] = await Promise.all([getConflictDashboard(), getAtollOptions()]);
+  const known = (!sp.status || STATUSES.includes(sp.status))
+    && (!sp.severity || SEVERITIES.includes(sp.severity))
+    && (!sp.field || dash.fieldsAll.some((f) => f.fieldName === sp.field))
+    && (!sp.atoll || atolls.some((a) => a.code === sp.atoll));
+  const { conflicts, total: filteredTotal } = await getConflictList(
+    { status: sp.status, severity: sp.severity, field: sp.field, atoll: sp.atoll, page }, known);
   const { total, unresolved, severe, recentResolved, fieldsAll, byAtoll } = dash;
 
   const pages = Math.ceil(filteredTotal / PAGE_SIZE);
@@ -86,7 +72,7 @@ export default async function ConflictsPage({
           </select>
           <select name="severity" defaultValue={sp.severity ?? ""} aria-label="Severity" className="border border-border-subtle rounded px-3 py-2.5 min-h-[44px] bg-white">
             <option value="">All severities</option>
-            {["low", "medium", "high", "critical"].map((s) => <option key={s} value={s}>{s}</option>)}
+            {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <select name="field" defaultValue={sp.field ?? ""} aria-label="Field" className="border border-border-subtle rounded px-3 py-2.5 min-h-[44px] bg-white">
             <option value="">All fields</option>
@@ -114,7 +100,7 @@ export default async function ConflictsPage({
               return (
                 <tr key={c.id}>
                   <td className="text-xs tabular-nums">{c.id.slice(-6)}</td>
-                  <td>{c.island ? <Link className="text-ocean underline" href={`/islands/${c.island.slug}?tab=conflicts`}>{c.island.name}</Link> : "—"}</td>
+                  <td>{c.island ? <Link prefetch={false} className="text-ocean underline" href={`/islands/${c.island.slug}?tab=conflicts`}>{c.island.name}</Link> : "—"}</td>
                   <td>{c.island?.atoll?.code ?? "—"}</td>
                   <td className="text-xs">{prettyFieldName(c.fieldName)}</td>
                   <td className="max-w-[160px] truncate" title={c.canonicalValue ?? ""}>{c.canonicalValue ?? "—"}</td>
@@ -130,8 +116,8 @@ export default async function ConflictsPage({
                   </td>
                   <td><Badge kind={severityBadgeKind(c.severity)}>{c.severity}</Badge></td>
                   <td><Badge kind={c.status === "resolved" ? "verified" : c.status === "unresolved" ? "error" : "pending"}>{c.status}</Badge></td>
-                  <td className="text-xs tabular-nums">{c.detectedAt.toISOString().slice(0, 10)}</td>
-                  <td className="text-xs tabular-nums">{c.reviewedAt?.toISOString().slice(0, 10) ?? "—"}{c.reviewerNote ? ` · ${c.reviewerNote}` : ""}</td>
+                  <td className="text-xs tabular-nums">{c.detectedAt.slice(0, 10)}</td>
+                  <td className="text-xs tabular-nums">{c.reviewedAt?.slice(0, 10) ?? "—"}{c.reviewerNote ? ` · ${c.reviewerNote}` : ""}</td>
                 </tr>
               );
             })}
@@ -147,7 +133,7 @@ export default async function ConflictsPage({
             <li key={c.id} className="card p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-sm">
-                  {c.island ? <Link className="text-ocean underline" href={`/islands/${c.island.slug}?tab=conflicts`}>{c.island.name}</Link> : "Registry"}
+                  {c.island ? <Link prefetch={false} className="text-ocean underline" href={`/islands/${c.island.slug}?tab=conflicts`}>{c.island.name}</Link> : "Registry"}
                   <span className="text-ink-soft font-normal"> · {prettyFieldName(c.fieldName)}</span>
                 </span>
                 <Badge kind={severityBadgeKind(c.severity)}>{c.severity}</Badge>
@@ -159,7 +145,7 @@ export default async function ConflictsPage({
               </ul>
               <p className="mt-2 text-[11px] text-ink-soft">
                 <Badge kind={c.status === "resolved" ? "verified" : c.status === "unresolved" ? "error" : "pending"}>{c.status}</Badge>
-                <span className="ml-2 tabular-nums">detected {c.detectedAt.toISOString().slice(0, 10)}</span>
+                <span className="ml-2 tabular-nums">detected {c.detectedAt.slice(0, 10)}</span>
               </p>
             </li>
           );
@@ -168,9 +154,9 @@ export default async function ConflictsPage({
 
       {pages > 1 && (
         <nav className="mt-6 flex items-center justify-center gap-2" aria-label="Pagination">
-          {page > 1 && <Link className="btn btn-secondary" href={qs({ page: String(page - 1) })}>← Prev</Link>}
+          {page > 1 && <Link prefetch={false} className="btn btn-secondary" href={qs({ page: String(page - 1) })}>← Prev</Link>}
           <span className="text-sm text-ink-soft px-2 tabular-nums">Page {page} / {pages}</span>
-          {page < pages && <Link className="btn btn-secondary" href={qs({ page: String(page + 1) })}>Next →</Link>}
+          {page < pages && <Link prefetch={false} className="btn btn-secondary" href={qs({ page: String(page + 1) })}>Next →</Link>}
         </nav>
       )}
 

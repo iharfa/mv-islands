@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+// These read filters from the URL, so even a prefetch runs a function: load them on click only.
+const DYNAMIC = ["/islands", "/conflicts", "/admin"];
+const prefetch = (href: string) => (DYNAMIC.includes(href) ? false : undefined);
+
 const NAV = [
   { href: "/map", label: "Map Explorer" },
   { href: "/atolls", label: "Atolls" },
@@ -35,6 +39,7 @@ export default function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={prefetch(item.href)}
               className={`px-3 py-2 rounded text-[13px] font-medium min-h-[44px] inline-flex items-center transition-colors ${
                 pathname?.startsWith(item.href)
                   ? "bg-white/15 text-white"
@@ -46,6 +51,7 @@ export default function SiteHeader() {
           ))}
           <Link
             href="/admin"
+            prefetch={false}
             className="ml-2 px-3 py-1.5 rounded border border-reef text-reef text-[13px] font-semibold min-h-[44px] inline-flex items-center hover:bg-reef hover:text-ocean-deep transition-colors"
           >
             Admin
@@ -74,6 +80,7 @@ export default function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={prefetch(item.href)}
               onClick={() => setOpen(false)}
               className="block px-3 py-3 rounded text-[15px] font-medium text-white/90 hover:bg-white/10 min-h-[44px]"
             >
