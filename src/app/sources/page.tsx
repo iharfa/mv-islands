@@ -1,8 +1,8 @@
 import { sourceRegistryRows } from "@/lib/exports";
 import { SectionTitle, Badge } from "@/components/ui";
 
-// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
-export const revalidate = 3600;
+// Cached (ISR): served from the CDN, refreshed weekly, on every deploy, and when an admin edit revalidates it.
+export const revalidate = 604800;
 export const metadata = { title: "Source Registry" };
 
 const CATEGORY_LABELS: Record<string, string> = {

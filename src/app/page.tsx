@@ -3,8 +3,8 @@ import { registryStats } from "@/lib/exports";
 import IslandSearch from "@/components/IslandSearch";
 import { ConflictBadge, StatCard, StatusBadge, CompletenessBar, SectionTitle } from "@/components/ui";
 
-// Cached (ISR): served from the CDN, refreshed hourly or when an admin edit revalidates it.
-export const revalidate = 3600;
+// Cached (ISR): served from the CDN, refreshed weekly, on every deploy, and when an admin edit revalidates it.
+export const revalidate = 604800;
 
 export default async function HomePage() {
   const stats = await registryStats();
@@ -28,7 +28,7 @@ export default async function HomePage() {
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/map" className="btn btn-primary">Open Map Explorer</Link>
             <Link href="/downloads" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">Data Downloads</Link>
-            <Link href="/conflicts" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">Data Conflicts</Link>
+            <Link prefetch={false} href="/conflicts" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">Data Conflicts</Link>
             <Link href="/api-docs" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">API</Link>
           </div>
         </div>
@@ -54,7 +54,7 @@ export default async function HomePage() {
             <CompletenessBar score={stats.completenessAvg} />
             <p className="mt-2 text-xs text-ink-soft">Average across {stats.totalIslands.toLocaleString()} island records</p>
           </div>
-          <Link href="/conflicts" className="card p-5 hover:border-reef transition-colors">
+          <Link prefetch={false} href="/conflicts" className="card p-5 hover:border-reef transition-colors">
             <p className="label-md text-ink-soft mb-2">Unresolved conflicts</p>
             <p className="text-2xl font-bold text-danger tabular-nums">{stats.conflictsUnresolved.toLocaleString()}</p>
             <p className="mt-1 text-xs text-ink-soft">of {stats.conflictsTotal.toLocaleString()} detected — never silently resolved</p>
@@ -80,7 +80,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/sources" className="btn btn-primary">Source Registry</Link>
-              <Link href="/conflicts" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">See open conflicts</Link>
+              <Link prefetch={false} href="/conflicts" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20">See open conflicts</Link>
             </div>
           </div>
           <blockquote className="border-l-2 border-reef pl-5 text-white/85 italic leading-relaxed">
@@ -96,7 +96,7 @@ export default async function HomePage() {
 
       {/* Recently updated */}
       <section className="mx-auto max-w-[1440px] px-4 md:px-10 py-10">
-        <SectionTitle action={<Link className="btn btn-ghost" href="/islands">All islands →</Link>}>
+        <SectionTitle action={<Link prefetch={false} className="btn btn-ghost" href="/islands">All islands →</Link>}>
           Recently Updated Island Records
         </SectionTitle>
         <div className="hidden md:block card overflow-hidden">
@@ -107,7 +107,7 @@ export default async function HomePage() {
             <tbody>
               {stats.recentIslands.map((i) => (
                 <tr key={i.id}>
-                  <td><Link className="font-semibold text-ocean hover:underline" href={`/islands/${i.slug}`}>{i.name}</Link></td>
+                  <td><Link prefetch={false} className="font-semibold text-ocean hover:underline" href={`/islands/${i.slug}`}>{i.name}</Link></td>
                   <td>{i.atoll?.name ?? "—"}</td>
                   <td><StatusBadge status={i.status} /></td>
                   <td className="min-w-[140px]"><CompletenessBar score={i.overallScore} /></td>
@@ -121,7 +121,7 @@ export default async function HomePage() {
         <ul className="md:hidden space-y-3">
           {stats.recentIslands.map((i) => (
             <li key={i.id}>
-              <Link href={`/islands/${i.slug}`} className="card p-4 block">
+              <Link prefetch={false} href={`/islands/${i.slug}`} className="card p-4 block">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-ocean">{i.name}</span>
                   <StatusBadge status={i.status} />

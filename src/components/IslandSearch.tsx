@@ -67,6 +67,7 @@ export default function IslandSearch({ placeholder = "Search islands, atolls, re
           {results.map((r) => (
             <li key={`${r.type}-${r.id}`}>
               <Link
+                prefetch={false}
                 href={r.href}
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-between gap-2 px-4 py-3 min-h-[44px] hover:bg-sand text-sm"

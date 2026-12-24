@@ -7,8 +7,8 @@ import FieldValueTable, { FieldValueView, prettyFieldName } from "@/components/F
 import { IslandTabs, IslandTabNav, TabLink, TabPanel } from "@/components/IslandTabs";
 
 // Cached (ISR): each island page is rendered on first visit, then served from the
-// CDN. Admin edits call revalidatePath; otherwise pages refresh hourly.
-export const revalidate = 3600;
+// CDN. Admin edits call revalidatePath; otherwise pages refresh weekly and on deploy.
+export const revalidate = 604800;
 
 // Empty list = render islands on demand (not at build), then cache.
 export function generateStaticParams() {

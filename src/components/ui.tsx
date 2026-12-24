@@ -59,7 +59,7 @@ export function StatCard({ label, value, hint, href }: { label: string; value: R
       {hint && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
     </div>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? <Link href={href} prefetch={false}>{inner}</Link> : inner;
 }
 
 /** Source disclosure line shown under public data values. */
